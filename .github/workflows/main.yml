@@ -20,8 +20,8 @@ jobs:
           sudo rm -rf "/usr/local/share/boost"
           sudo rm -rf "$AGENT_TOOLSDIRECTORY"
 
-      - name: Make scripts executable
-        run: chmod +x docker/*.sh scripts/*.sh
+      - name: Make all scripts executable
+        run: find . -name "*.sh" -exec chmod +x {} +
 
       - name: Setup PS4 Toolchain
         run: ./docker/run.sh scripts/setup-toolchain.sh
