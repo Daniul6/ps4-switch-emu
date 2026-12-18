@@ -1,0 +1,39 @@
+name: Build PS4 Switch Emu PKG
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf "/usr/local/share/boost"
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+
+      - name: Setup PS4 Toolchain
+        run: ./docker/run.sh scripts/setup-toolchain.sh
+
+      - name: Build Mesa RADV
+        run: ./docker/run.sh scripts/build-mesa.sh
+
+      - name: Build Eden
+        run: ./docker/run.sh scripts/build-eden.sh
+
+      - name: Package PKG
+        run: ./docker/run.sh scripts/package-eden.sh 0.1.0
+
+      - name: Upload PKG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps4-switch-emu-pkg
+          path: out/*.pkg
