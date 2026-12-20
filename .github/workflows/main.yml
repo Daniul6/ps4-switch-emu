@@ -19,9 +19,14 @@ jobs:
           sudo rm -rf /opt/ghc
           sudo rm -rf "/usr/local/share/boost"
           sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          docker system prune -af
 
-      - name: Make all scripts executable
-        run: find . -name "*.sh" -exec chmod +x {} +
+      - name: Fix permissions on all scripts and toolchain binaries
+        run: |
+          find . -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} +
+          find . -path "*/bin/*" -type f -exec chmod +x {} +
+          find ./scripts ./tools ./docker -type f -exec chmod +x {} +
+          grep -rlI "^#!/" . | xargs -r chmod +x
 
       - name: Setup PS4 Toolchain
         run: ./docker/run.sh scripts/setup-toolchain.sh
@@ -35,8 +40,12 @@ jobs:
       - name: Package PKG
         run: ./docker/run.sh scripts/package-eden.sh 0.1.0
 
+      - name: Verify PKG output
+        run: ls -lh out/*.pkg
+
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ps4-switch-emu-pkg
           path: out/*.pkg
+          if-no-files-found: error
